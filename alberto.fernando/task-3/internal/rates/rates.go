@@ -43,6 +43,7 @@ func Load(xmlPath string) ([]Rate, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open xml file: %w", err)
 	}
+
 	defer func() {
 		_ = file.Close()
 	}()
