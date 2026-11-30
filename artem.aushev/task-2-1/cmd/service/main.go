@@ -1,80 +1,99 @@
 package main
 
 import (
-	"bufio"
+	"errors"
 	"fmt"
-	"os"
-	"strconv"
-	"strings"
 )
 
 const (
-	minDefaultTemp = 15
-	maxDefaultTemp = 30
-	fieldsPerLine  = 2
+	upperBound = 30
+	lowerBound = 15
 )
 
-func readInt(scanner *bufio.Scanner) int {
-	if !scanner.Scan() {
-		return 0
-	}
-
-	val, err := strconv.Atoi(strings.TrimSpace(scanner.Text()))
-	if err != nil {
-		return 0
-	}
-
-	return val
+type ClimateBounds struct {
+	high int
+	low  int
 }
 
-func processDepartmentRequests(scanner *bufio.Scanner, numEmployees int) {
-	minTemp := minDefaultTemp
-	maxTemp := maxDefaultTemp
+var (
+	badOperatorErr = errors.New("wrong format of sign")
+	badDegreeErr   = errors.New("wrong format of temperature")
+	badStaffCntErr = errors.New("wrong number of employees")
+)
 
-	for range numEmployees {
-		if !scanner.Scan() {
-			break
+func (cb *ClimateBounds) calculateRange(currLow, currHigh int) (int, int, error) {
+	var (
+		degreeVal int
+		operator  string
+	)
+
+	if _, scanErr := fmt.Scan(&operator, &degreeVal); scanErr != nil {
+		return 0, 0, badDegreeErr
+	}
+
+	if degreeVal > upperBound || degreeVal < lowerBound {
+		return 0, 0, badDegreeErr
+	}
+
+	switch operator {
+	case "<=":
+		if currHigh > degreeVal {
+			currHigh = degreeVal
+		}
+	case ">=":
+		if currLow < degreeVal {
+			currLow = degreeVal
+		}
+	default:
+		return 0, 0, badOperatorErr
+	}
+
+	return currLow, currHigh, nil
+}
+
+func (cb *ClimateBounds) processWorkers() error {
+	var workerCount int
+
+	_, readErr := fmt.Scan(&workerCount)
+	if readErr != nil || workerCount > 1000 || workerCount < 1 {
+		return badStaffCntErr
+	}
+
+	for range workerCount {
+		var calcErr error
+		cb.low, cb.high, calcErr = cb.calculateRange(cb.low, cb.high)
+		if calcErr != nil {
+			return calcErr
 		}
 
-		reqFields := strings.Fields(scanner.Text())
-		if len(reqFields) < fieldsPerLine {
-			continue
-		}
-
-		operatorName := reqFields[0]
-
-		tempVal, parseErr := strconv.Atoi(reqFields[1])
-		if parseErr != nil {
-			continue
-		}
-
-		switch operatorName {
-		case ">=":
-			if tempVal > minTemp {
-				minTemp = tempVal
-			}
-		case "<=":
-			if tempVal < maxTemp {
-				maxTemp = tempVal
-			}
-		}
-
-		if minTemp <= maxTemp {
-			fmt.Println(minTemp)
+		if cb.high >= cb.low {
+			fmt.Println(cb.low)
 		} else {
 			fmt.Println(-1)
 		}
 	}
+
+	return nil
 }
 
 func main() {
-	scanner := bufio.NewScanner(os.Stdin)
+	var officeCount int
 
-	numDepts := readInt(scanner)
+	_, inputErr := fmt.Scan(&officeCount)
+	if inputErr != nil || officeCount > 1000 || officeCount < 1 {
+		fmt.Println("Error: wrong number of Departments")
+		return
+	}
 
-	for range numDepts {
-		numEmployees := readInt(scanner)
+	for range officeCount {
+		bounds := ClimateBounds{
+			high: upperBound,
+			low:  lowerBound,
+		}
 
-		processDepartmentRequests(scanner, numEmployees)
+		if procErr := bounds.processWorkers(); procErr != nil {
+			fmt.Println(procErr)
+			return
+		}
 	}
 }
