@@ -2,65 +2,54 @@ package main
 
 import (
 	"container/heap"
-	"errors"
 	"fmt"
-	"log"
-	"task-2-2/internal/intheap"
-)
 
-var (
-	errTargetRankOutOfBounds = errors.New("target rank index is out of bounds")
-	errHeapElementType       = errors.New("failed to convert popped heap element to int")
+	"://github.com"
 )
 
 func main() {
-	var totalDishesCount int
-	if _, inputError := fmt.Scan(&totalDishesCount); inputError != nil {
-		log.Println(fmt.Errorf("failed to read total dishes count: %w", inputError))
+	var totalItems int
+
+	if _, scanErr := fmt.Scanf("%d", &totalItems); scanErr != nil {
+		fmt.Println(scanErr.Error() + ": the format of count is wrong")
 
 		return
 	}
 
-	customMaxHeap := &intheap.IntHeap{}
+	storage := &maxheap.MaxHeap{}
+	heap.Init(storage)
 
-	for range totalDishesCount {
-		var currentDishValue int
-		if _, readError := fmt.Scan(&currentDishValue); readError != nil {
-			log.Println(fmt.Errorf("failed to read dish value: %w", readError))
+	for range totalItems {
+		var currentVal int
+
+		if _, scanErr := fmt.Scanf("%d", &currentVal); scanErr != nil {
+			fmt.Println(scanErr.Error() + ": the format of number is wrong")
 
 			return
 		}
 
-		*customMaxHeap = append(*customMaxHeap, currentDishValue)
+		heap.Push(storage, currentVal)
 	}
 
-	heap.Init(customMaxHeap)
+	var targetRank int
 
-	var targetRankIndex int
-	if _, rankError := fmt.Scan(&targetRankIndex); rankError != nil {
-		log.Println(fmt.Errorf("failed to read target rank index: %w", rankError))
+	if _, scanErr := fmt.Scanf("%d", &targetRank); scanErr != nil {
+		fmt.Println(scanErr.Error() + ": the format of position is wrong")
 
 		return
 	}
 
-	if targetRankIndex <= 0 || targetRankIndex > customMaxHeap.Len() {
-		log.Println(fmt.Errorf("%w: rank %d, len %d", errTargetRankOutOfBounds, targetRankIndex, customMaxHeap.Len()))
+	if targetRank > totalItems {
+		fmt.Println("The position is too big if compare with count")
 
 		return
 	}
 
-	var finalResult int
-
-	for range targetRankIndex {
-		poppedValue, conversionOk := heap.Pop(customMaxHeap).(int)
-		if !conversionOk {
-			log.Println(errHeapElementType)
-
-			return
-		}
-
-		finalResult = poppedValue
+	for step := 1; step < targetRank; step++ {
+		heap.Pop(storage)
 	}
 
-	fmt.Println(finalResult)
+	answer := heap.Pop(storage)
+
+	fmt.Println(answer)
 }
