@@ -3,7 +3,8 @@ package main
 import (
 	"container/heap"
 	"fmt"
-	"task-2-2/cmd/service/internal/intheap"
+
+	intheap "task-2-2/cmd/service/internal/intheap"
 )
 
 func main() {
