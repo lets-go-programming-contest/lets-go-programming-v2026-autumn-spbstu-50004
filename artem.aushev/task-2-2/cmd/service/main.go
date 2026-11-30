@@ -4,9 +4,8 @@ import (
 	"container/heap"
 	"fmt"
 
-	"://github.com"
+	"task-2-2/cmd/service/internal/intheap"
 )
-
 func main() {
 	var totalItems int
 
