@@ -12,12 +12,13 @@ import (
 )
 
 const (
-	writeAccess = 0o600
-	mkdirAccess = 0o755
+	writeAccess       = 0o600
+	mkdirAccess       = 0o755
+	defaultConfigPath = "config.yaml"
 )
 
 func main() {
-	configPath := flag.String("config", "config.yaml", "path to configuration file")
+	configPath := flag.String("config", defaultConfigPath, "path to configuration file")
 	flag.Parse()
 
 	cfg, err := config.Load(*configPath)
