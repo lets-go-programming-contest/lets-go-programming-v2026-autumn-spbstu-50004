@@ -16,9 +16,9 @@ type ClimateBounds struct {
 }
 
 var (
-	badOperatorErr = errors.New("wrong format of sign")
-	badDegreeErr   = errors.New("wrong format of temperature")
-	badStaffCntErr = errors.New("wrong number of employees")
+	errBadOperator = errors.New("wrong format of sign")
+	errBadDegree   = errors.New("wrong format of temperature")
+	errBadStaffCnt = errors.New("wrong number of employees")
 )
 
 func (cb *ClimateBounds) calculateRange(currLow, currHigh int) (int, int, error) {
@@ -28,11 +28,11 @@ func (cb *ClimateBounds) calculateRange(currLow, currHigh int) (int, int, error)
 	)
 
 	if _, scanErr := fmt.Scan(&operator, &degreeVal); scanErr != nil {
-		return 0, 0, badDegreeErr
+		return 0, 0, errBadDegree
 	}
 
 	if degreeVal > upperBound || degreeVal < lowerBound {
-		return 0, 0, badDegreeErr
+		return 0, 0, errBadDegree
 	}
 
 	switch operator {
@@ -45,7 +45,7 @@ func (cb *ClimateBounds) calculateRange(currLow, currHigh int) (int, int, error)
 			currLow = degreeVal
 		}
 	default:
-		return 0, 0, badOperatorErr
+		return 0, 0, errBadOperator
 	}
 
 	return currLow, currHigh, nil
@@ -56,11 +56,12 @@ func (cb *ClimateBounds) processWorkers() error {
 
 	_, readErr := fmt.Scan(&workerCount)
 	if readErr != nil || workerCount > 1000 || workerCount < 1 {
-		return badStaffCntErr
+		return errBadStaffCnt
 	}
 
 	for range workerCount {
 		var calcErr error
+
 		cb.low, cb.high, calcErr = cb.calculateRange(cb.low, cb.high)
 		if calcErr != nil {
 			return calcErr
@@ -82,6 +83,7 @@ func main() {
 	_, inputErr := fmt.Scan(&officeCount)
 	if inputErr != nil || officeCount > 1000 || officeCount < 1 {
 		fmt.Println("Error: wrong number of Departments")
+
 		return
 	}
 
@@ -93,6 +95,7 @@ func main() {
 
 		if procErr := bounds.processWorkers(); procErr != nil {
 			fmt.Println(procErr)
+
 			return
 		}
 	}
