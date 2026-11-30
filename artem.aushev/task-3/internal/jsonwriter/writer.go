@@ -5,13 +5,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"task-3/internal/currency"
-	"task-3/internal/xmlreader"
 )
 
 const folderMode = 0o755
 
-func SaveRatesJSON(rates xmlreader.ExchangeRates, targetPath string) {
+func SaveRatesJSON(items any, targetPath string) {
 	parentDir := filepath.Dir(targetPath)
 
 	if mkdirErr := os.MkdirAll(parentDir, folderMode); mkdirErr != nil {
@@ -29,12 +27,10 @@ func SaveRatesJSON(rates xmlreader.ExchangeRates, targetPath string) {
 		}
 	}()
 
-	currency.SortByValueDesc(rates.Items)
-
 	jsonEnc := json.NewEncoder(outFile)
 	jsonEnc.SetIndent("", "  ")
 
-	if encodeErr := jsonEnc.Encode(rates.Items); encodeErr != nil {
+	if encodeErr := jsonEnc.Encode(items); encodeErr != nil {
 		panic(encodeErr.Error() + " failed encode")
 	}
 }

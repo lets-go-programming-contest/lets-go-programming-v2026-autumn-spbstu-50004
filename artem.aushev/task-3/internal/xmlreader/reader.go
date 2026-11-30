@@ -1,10 +1,12 @@
 package xmlreader
 
 import (
+	"cmp"
 	"encoding/xml"
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -73,4 +75,10 @@ func ReadRatesXML(filePath string) ExchangeRates {
 	}
 
 	return rates
+}
+
+func SortRatesDesc(rates *ExchangeRates) {
+	slices.SortFunc(rates.Items, func(first, second RateItem) int {
+		return cmp.Compare(second.Value, first.Value)
+	})
 }
