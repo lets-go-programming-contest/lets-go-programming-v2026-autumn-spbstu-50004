@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-
 	"task-3/internal/currency"
 	"task-3/internal/xmlreader"
 )
