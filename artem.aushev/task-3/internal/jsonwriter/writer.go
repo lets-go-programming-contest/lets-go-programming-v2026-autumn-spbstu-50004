@@ -1,12 +1,10 @@
 package jsonwriter
 
 import (
-	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"task-3/internal/currency"
 	"task-3/internal/xmlreader"
@@ -32,9 +30,7 @@ func SaveRatesJSON(rates xmlreader.ExchangeRates, targetPath string) {
 		}
 	}()
 
-	slices.SortFunc(rates.Items, func(first, second currency.RateItem) int {
-		return cmp.Compare(second.Value, first.Value)
-	})
+	currency.SortByValueDesc(rates.Items)
 
 	jsonEnc := json.NewEncoder(outFile)
 	jsonEnc.SetIndent("", "  ")
