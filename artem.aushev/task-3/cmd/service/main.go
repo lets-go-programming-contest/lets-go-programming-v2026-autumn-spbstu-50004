@@ -13,5 +13,6 @@ func main() {
 	}
 
 	parsedRates := xmlreader.ReadRatesXML(settings.InputFile)
-	jsonwriter.SaveRatesJSON(parsedRates, settings.OutputFile)
+	xmlreader.SortRatesDesc(&parsedRates)
+	jsonwriter.SaveRatesJSON(parsedRates.Items, settings.OutputFile)
 }
