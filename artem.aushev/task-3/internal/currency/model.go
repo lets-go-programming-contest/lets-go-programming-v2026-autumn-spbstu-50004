@@ -3,7 +3,6 @@ package currency
 import (
 	"cmp"
 	"slices"
-
 	"task-3/internal/xmlreader"
 )
 
