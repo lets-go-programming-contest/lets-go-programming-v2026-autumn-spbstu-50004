@@ -1,4 +1,4 @@
-package maxheap
+package intheap
 
 import "fmt"
 
