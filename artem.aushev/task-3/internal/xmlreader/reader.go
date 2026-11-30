@@ -5,10 +5,11 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"task-3/internal/currency"
 
 	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/transform"
+
+	"task-3/internal/currency"
 )
 
 type ExchangeRates struct {
