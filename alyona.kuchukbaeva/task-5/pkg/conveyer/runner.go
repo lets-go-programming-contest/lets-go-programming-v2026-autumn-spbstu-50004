@@ -33,7 +33,6 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	}
 
 	err := group.Wait()
-
 	if err != nil {
 		return fmt.Errorf("stage execution failed: %w", err)
 	}
