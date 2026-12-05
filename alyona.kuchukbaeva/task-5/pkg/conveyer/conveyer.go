@@ -33,10 +33,14 @@ func New(size int) *Conveyer {
 	}
 
 	return &Conveyer{
-		bufSize:  size,
-		channels: make(map[string]chan string),
-		stages:   make([]stageTask, 0),
-		closedCh: make(chan struct{}),
+		bufSize:   size,
+		mu:        sync.RWMutex{},
+		sendGuard: sync.RWMutex{},
+		channels:  make(map[string]chan string),
+		stages:    make([]stageTask, 0),
+		running:   false,
+		closedCh:  make(chan struct{}),
+		closeOnce: sync.Once{},
 	}
 }
 
@@ -44,19 +48,19 @@ func (c *Conveyer) getChannel(name string) (chan string, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	ch, exists := c.channels[name]
+	channel, exists := c.channels[name]
 
-	return ch, exists
+	return channel, exists
 }
 
 func (c *Conveyer) getOrCreateChannel(name string) chan string {
-	ch, exists := c.channels[name]
+	channel, exists := c.channels[name]
 	if !exists {
-		ch = make(chan string, c.bufSize)
-		c.channels[name] = ch
+		channel = make(chan string, c.bufSize)
+		c.channels[name] = channel
 	}
 
-	return ch
+	return channel
 }
 
 func (c *Conveyer) closeAllChannels() {
@@ -69,8 +73,8 @@ func (c *Conveyer) closeAllChannels() {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 
-		for _, ch := range c.channels {
-			close(ch)
+		for _, channel := range c.channels {
+			close(channel)
 		}
 	})
 }

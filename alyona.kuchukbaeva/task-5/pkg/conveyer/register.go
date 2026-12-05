@@ -3,14 +3,14 @@ package conveyer
 import "context"
 
 func (c *Conveyer) RegisterDecorator(
-	fn func(ctx context.Context, input chan string, output chan string) error,
+	handler func(ctx context.Context, input chan string, output chan string) error,
 	input string,
 	output string,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if fn == nil || c.running {
+	if handler == nil || c.running {
 		return
 	}
 
@@ -18,19 +18,19 @@ func (c *Conveyer) RegisterDecorator(
 	outCh := c.getOrCreateChannel(output)
 
 	c.stages = append(c.stages, func(ctx context.Context) error {
-		return fn(ctx, inCh, outCh)
+		return handler(ctx, inCh, outCh)
 	})
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(ctx context.Context, inputs []chan string, output chan string) error,
+	handler func(ctx context.Context, inputs []chan string, output chan string) error,
 	inputs []string,
 	output string,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if fn == nil || c.running {
+	if handler == nil || c.running {
 		return
 	}
 
@@ -43,19 +43,19 @@ func (c *Conveyer) RegisterMultiplexer(
 	outCh := c.getOrCreateChannel(output)
 
 	c.stages = append(c.stages, func(ctx context.Context) error {
-		return fn(ctx, inChans, outCh)
+		return handler(ctx, inChans, outCh)
 	})
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(ctx context.Context, input chan string, outputs []chan string) error,
+	handler func(ctx context.Context, input chan string, outputs []chan string) error,
 	input string,
 	outputs []string,
 ) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	if fn == nil || c.running {
+	if handler == nil || c.running {
 		return
 	}
 
@@ -68,6 +68,6 @@ func (c *Conveyer) RegisterSeparator(
 	}
 
 	c.stages = append(c.stages, func(ctx context.Context) error {
-		return fn(ctx, inCh, outChans)
+		return handler(ctx, inCh, outChans)
 	})
 }
