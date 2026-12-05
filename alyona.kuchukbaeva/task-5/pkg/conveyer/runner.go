@@ -3,7 +3,8 @@ package conveyer
 import (
 	"context"
 	"fmt"
-	"sync"
+
+	"golang.org/x/sync/errgroup"
 )
 
 func (c *Conveyer) Run(ctx context.Context) error {
@@ -19,34 +20,23 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	copy(tasks, c.stages)
 	c.mu.Unlock()
 
-	runCtx, cancel := context.WithCancel(ctx)
-	defer cancel()
 	defer c.closeAllChannels()
 
-	var (
-		wg       sync.WaitGroup
-		errOnce  sync.Once
-		firstErr error
-	)
+	group, groupCtx := errgroup.WithContext(ctx)
 
 	for _, task := range tasks {
-		wg.Add(1)
+		currentTask := task
 
-		go func(worker stageTask) {
-			defer wg.Done()
-
-			err := worker(runCtx)
-			if err != nil {
-				errOnce.Do(func() {
-					firstErr = fmt.Errorf("stage execution failed: %w", err)
-
-					cancel()
-				})
-			}
-		}(task)
+		group.Go(func() error {
+			return currentTask(groupCtx)
+		})
 	}
 
-	wg.Wait()
+	err := group.Wait()
 
-	return firstErr
+	if err != nil {
+		return fmt.Errorf("stage execution failed: %w", err)
+	}
+
+	return nil
 }
