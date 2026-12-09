@@ -11,6 +11,8 @@ type Conveyer struct {
 	channels map[string]chan string
 	workers  []func(context.Context) error
 	started  bool
+	stopping chan struct{}
+	sends    sync.WaitGroup
 }
 
 func New(size int) *Conveyer {
@@ -20,5 +22,7 @@ func New(size int) *Conveyer {
 		channels: make(map[string]chan string),
 		workers:  nil,
 		started:  false,
+		stopping: make(chan struct{}),
+		sends:    sync.WaitGroup{},
 	}
 }
