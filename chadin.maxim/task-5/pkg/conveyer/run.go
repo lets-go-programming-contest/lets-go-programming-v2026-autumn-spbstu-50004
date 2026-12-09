@@ -2,7 +2,6 @@ package conveyer
 
 import (
 	"context"
-	"fmt"
 	"sync"
 )
 
@@ -43,10 +42,6 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	case err := <-errChan:
 		return err
 	default:
-		if ctx.Err() != nil {
-			return fmt.Errorf("conveyer stopped by context: %w", ctx.Err())
-		}
-
 		return nil
 	}
 }
