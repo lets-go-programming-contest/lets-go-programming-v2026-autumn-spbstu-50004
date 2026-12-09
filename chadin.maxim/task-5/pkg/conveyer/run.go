@@ -18,6 +18,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	errChan := make(chan error, len(runnersSnapshot))
 
 	var waitGroup sync.WaitGroup
+
 	waitGroup.Add(len(runnersSnapshot))
 
 	for _, runner := range runnersSnapshot {
