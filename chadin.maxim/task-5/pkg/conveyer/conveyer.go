@@ -26,8 +26,11 @@ type Conveyer struct {
 
 func New(size int) *Conveyer {
 	return &Conveyer{
-		size:     size,
-		channels: make(map[string]chan string),
+		size:      size,
+		mu:        sync.RWMutex{},
+		channels:  make(map[string]chan string),
+		runners:   nil,
+		closeOnce: sync.Once{},
 	}
 }
 
