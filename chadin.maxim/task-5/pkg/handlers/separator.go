@@ -1,9 +1,6 @@
 package handlers
 
-import (
-	"context"
-	"fmt"
-)
+import "context"
 
 func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string) error {
 	if len(outputs) == 0 {
@@ -15,7 +12,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 	for {
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("separator context canceled: %w", ctx.Err())
+			return nil
 		case val, ok := <-input:
 			if !ok {
 				return nil
@@ -26,7 +23,7 @@ func SeparatorFunc(ctx context.Context, input chan string, outputs []chan string
 
 			select {
 			case <-ctx.Done():
-				return fmt.Errorf("separator context canceled on send: %w", ctx.Err())
+				return nil
 			case targetChan <- val:
 			}
 		}
