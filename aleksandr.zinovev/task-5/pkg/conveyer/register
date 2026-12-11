@@ -30,6 +30,7 @@ func (c *Conveyer) RegisterMultiplexer(
 	for i, name := range inputs {
 		inChs[i] = c.getOrCreateChan(name)
 	}
+
 	outCh := c.getOrCreateChan(output)
 
 	c.workers = append(c.workers, func(ctx context.Context) error {
@@ -46,6 +47,7 @@ func (c *Conveyer) RegisterSeparator(
 	defer c.mu.Unlock()
 
 	inCh := c.getOrCreateChan(input)
+
 	outChs := make([]chan string, len(outputs))
 	for i, name := range outputs {
 		outChs[i] = c.getOrCreateChan(name)

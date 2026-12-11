@@ -43,14 +43,14 @@ func New(size int) *Conveyer {
 }
 
 func (c *Conveyer) getOrCreateChan(name string) chan string {
-	if ch, exists := c.channels[name]; exists {
-		return ch
+	if channel, exists := c.channels[name]; exists {
+		return channel
 	}
 
-	ch := make(chan string, c.size)
-	c.channels[name] = ch
+	channel := make(chan string, c.size)
+	c.channels[name] = channel
 
-	return ch
+	return channel
 }
 
 func (c *Conveyer) closeAllChannels() {
@@ -60,8 +60,8 @@ func (c *Conveyer) closeAllChannels() {
 		c.mu.Lock()
 		defer c.mu.Unlock()
 
-		for _, ch := range c.channels {
-			close(ch)
+		for _, channel := range c.channels {
+			close(channel)
 		}
 	})
 }
