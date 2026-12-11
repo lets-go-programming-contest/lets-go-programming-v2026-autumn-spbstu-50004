@@ -16,28 +16,26 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.mu.RUnlock()
 
 	var (
-		waitGroup sync.WaitGroup
-		errOnce   sync.Once
-		firstErr  error
+		wg       sync.WaitGroup
+		errOnce  sync.Once
+		firstErr error
 	)
 
 	for _, worker := range workers {
-		waitGroup.Add(1)
-
-		go func(workerFn handlerFunc) {
-			defer waitGroup.Done()
-
-			if err := workerFn(runCtx); err != nil {
+		wg.Add(1)
+		go func(w handlerFunc) {
+			defer wg.Done()
+			if err := w(runCtx); err != nil {
 				errOnce.Do(func() {
 					firstErr = fmt.Errorf("worker execution failed: %w", err)
-
 					cancel()
 				})
 			}
 		}(worker)
 	}
 
-	waitGroup.Wait()
+	wg.Wait()
+	cancel()
 	c.closeAllChannels()
 
 	return firstErr
@@ -45,7 +43,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 func (c *Conveyer) Send(input string, data string) (err error) {
 	c.mu.RLock()
-	channel, exists := c.channels[input]
+	ch, exists := c.channels[input]
 	c.mu.RUnlock()
 
 	if !exists {
@@ -61,21 +59,21 @@ func (c *Conveyer) Send(input string, data string) (err error) {
 	select {
 	case <-c.doneCh:
 		return ErrConveyerStopped
-	case channel <- data:
+	case ch <- data:
 		return nil
 	}
 }
 
 func (c *Conveyer) Recv(output string) (string, error) {
 	c.mu.RLock()
-	channel, exists := c.channels[output]
+	ch, exists := c.channels[output]
 	c.mu.RUnlock()
 
 	if !exists {
 		return "", fmt.Errorf("%w: %s", ErrChanNotFound, output)
 	}
 
-	val, ok := <-channel
+	val, ok := <-ch
 	if !ok {
 		return undefinedValue, nil
 	}
