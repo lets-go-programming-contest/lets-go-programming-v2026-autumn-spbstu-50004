@@ -15,29 +15,28 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.mu.RUnlock()
 
 	var (
-		wg       sync.WaitGroup
-		errOnce  sync.Once
-		firstErr error
+		waitGroup sync.WaitGroup
+		errOnce   sync.Once
+		firstErr  error
 	)
 
-	for _, h := range handlers {
-		wg.Add(1)
-		go func(h handler) {
-			defer wg.Done()
-			if err := h(ctx); err != nil {
+	for _, handlerFunc := range handlers {
+		waitGroup.Add(1)
+		go func(handlerFunc handler) {
+			defer waitGroup.Done()
+			if err := handlerFunc(ctx); err != nil {
 				errOnce.Do(func() {
 					firstErr = err
 					cancel()
 				})
 			}
-		}(h)
+		}(handlerFunc)
 	}
 
 	<-ctx.Done()
 
 	cancel()
-	wg.Wait()
-
+	waitGroup.Wait()
 	c.closeAll()
 
 	return firstErr
@@ -52,7 +51,7 @@ func (c *Conveyer) closeAll() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	for _, ch := range c.chans {
-		close(ch)
+	for _, channel := range c.chans {
+		close(channel)
 	}
 }

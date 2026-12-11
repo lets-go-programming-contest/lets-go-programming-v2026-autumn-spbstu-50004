@@ -8,6 +8,8 @@ import (
 
 const decoratedPrefix = "decorated: "
 
+var errCantBeDecorated = errors.New("can't be decorated")
+
 func PrefixDecoratorFunc(
 	ctx context.Context,
 	input chan string,
@@ -17,23 +19,23 @@ func PrefixDecoratorFunc(
 		select {
 		case <-ctx.Done():
 			return nil
-		case v, ok := <-input:
+		case value, ok := <-input:
 			if !ok {
 				return nil
 			}
 
-			if strings.Contains(v, "no decorator") {
-				return errors.New("can't be decorated")
+			if strings.Contains(value, "no decorator") {
+				return errCantBeDecorated
 			}
 
-			if !strings.HasPrefix(v, decoratedPrefix) {
-				v = decoratedPrefix + v
+			if !strings.HasPrefix(value, decoratedPrefix) {
+				value = decoratedPrefix + value
 			}
 
 			select {
 			case <-ctx.Done():
 				return nil
-			case output <- v:
+			case output <- value:
 			}
 		}
 	}

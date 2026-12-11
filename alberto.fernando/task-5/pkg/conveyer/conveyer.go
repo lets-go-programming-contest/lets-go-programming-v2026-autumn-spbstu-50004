@@ -16,46 +16,50 @@ var (
 type handler func(ctx context.Context) error
 
 type Conveyer struct {
-	size int
-
+	size     int
 	mu       sync.RWMutex
 	chans    map[string]chan string
 	handlers []handler
-
-	sendMu sync.RWMutex
-	done   chan struct{}
+	sendMu   sync.RWMutex
+	done     chan struct{}
 }
 
 func New(size int) *Conveyer {
 	return &Conveyer{
-		size:  size,
-		chans: make(map[string]chan string),
-		done:  make(chan struct{}),
+		size:     size,
+		mu:       sync.RWMutex{},
+		chans:    make(map[string]chan string),
+		handlers: make([]handler, 0),
+		sendMu:   sync.RWMutex{},
+		done:     make(chan struct{}),
 	}
 }
 
-func (c *Conveyer) getOrCreate(id string) chan string {
+func (c *Conveyer) getOrCreate(chanID string) chan string {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 
-	ch, ok := c.chans[id]
+	channel, ok := c.chans[chanID]
 	if !ok {
-		ch = make(chan string, c.size)
-		c.chans[id] = ch
+		channel = make(chan string, c.size)
+		c.chans[chanID] = channel
 	}
-	return ch
+
+	return channel
 }
 
-func (c *Conveyer) get(id string) (chan string, bool) {
+func (c *Conveyer) get(chanID string) (chan string, bool) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 
-	ch, ok := c.chans[id]
-	return ch, ok
+	channel, ok := c.chans[chanID]
+
+	return channel, ok
 }
 
-func (c *Conveyer) addHandler(h handler) {
+func (c *Conveyer) addHandler(handlerFunc handler) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.handlers = append(c.handlers, h)
+
+	c.handlers = append(c.handlers, handlerFunc)
 }

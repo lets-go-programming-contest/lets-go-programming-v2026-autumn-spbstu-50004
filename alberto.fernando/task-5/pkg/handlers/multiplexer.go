@@ -11,35 +11,36 @@ func MultiplexerFunc(
 	inputs []chan string,
 	output chan string,
 ) error {
-	var wg sync.WaitGroup
+	var waitGroup sync.WaitGroup
 
-	for _, in := range inputs {
-		wg.Add(1)
-		go func(in chan string) {
-			defer wg.Done()
+	for _, inputChan := range inputs {
+		waitGroup.Add(1)
+		go func(inputChan chan string) {
+			defer waitGroup.Done()
 			for {
 				select {
 				case <-ctx.Done():
 					return
-				case v, ok := <-in:
+				case value, ok := <-inputChan:
 					if !ok {
 						return
 					}
 
-					if strings.Contains(v, "no multiplexer") {
+					if strings.Contains(value, "no multiplexer") {
 						continue
 					}
 
 					select {
 					case <-ctx.Done():
 						return
-					case output <- v:
+					case output <- value:
 					}
 				}
 			}
-		}(in)
+		}(inputChan)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
+
 	return nil
 }

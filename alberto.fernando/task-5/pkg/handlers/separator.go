@@ -13,12 +13,13 @@ func SeparatorFunc(
 		return nil
 	}
 
-	idx := 0
+	index := 0
+
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
-		case v, ok := <-input:
+		case value, ok := <-input:
 			if !ok {
 				return nil
 			}
@@ -26,9 +27,9 @@ func SeparatorFunc(
 			select {
 			case <-ctx.Done():
 				return nil
-			case outputs[idx%len(outputs)] <- v:
+			case outputs[index%len(outputs)] <- value:
 			}
-			idx++
+			index++
 		}
 	}
 }

@@ -5,46 +5,49 @@ import (
 )
 
 func (c *Conveyer) RegisterDecorator(
-	fn func(ctx context.Context, input chan string, output chan string) error,
+	decoratorFunc func(ctx context.Context, input chan string, output chan string) error,
 	input string,
 	output string,
 ) {
-	in := c.getOrCreate(input)
-	out := c.getOrCreate(output)
+	inputChan := c.getOrCreate(input)
+	outputChan := c.getOrCreate(output)
 
 	c.addHandler(func(ctx context.Context) error {
-		return fn(ctx, in, out)
+		return decoratorFunc(ctx, inputChan, outputChan)
 	})
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(ctx context.Context, inputs []chan string, output chan string) error,
+	multiplexerFunc func(ctx context.Context, inputs []chan string, output chan string) error,
 	inputs []string,
 	output string,
 ) {
-	ins := make([]chan string, len(inputs))
-	for i, id := range inputs {
-		ins[i] = c.getOrCreate(id)
+	inputChans := make([]chan string, len(inputs))
+
+	for i, inputID := range inputs {
+		inputChans[i] = c.getOrCreate(inputID)
 	}
-	out := c.getOrCreate(output)
+
+	outputChan := c.getOrCreate(output)
 
 	c.addHandler(func(ctx context.Context) error {
-		return fn(ctx, ins, out)
+		return multiplexerFunc(ctx, inputChans, outputChan)
 	})
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(ctx context.Context, input chan string, outputs []chan string) error,
+	separatorFunc func(ctx context.Context, input chan string, outputs []chan string) error,
 	input string,
 	outputs []string,
 ) {
-	in := c.getOrCreate(input)
-	outs := make([]chan string, len(outputs))
-	for i, id := range outputs {
-		outs[i] = c.getOrCreate(id)
+	inputChan := c.getOrCreate(input)
+	outputChans := make([]chan string, len(outputs))
+
+	for i, outputID := range outputs {
+		outputChans[i] = c.getOrCreate(outputID)
 	}
 
 	c.addHandler(func(ctx context.Context) error {
-		return fn(ctx, in, outs)
+		return separatorFunc(ctx, inputChan, outputChans)
 	})
 }
