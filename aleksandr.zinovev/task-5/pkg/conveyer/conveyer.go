@@ -23,7 +23,7 @@ type Conveyer struct {
 	mu        sync.RWMutex
 	channels  map[string]chan string
 	workers   []handlerFunc
-	stopped   bool
+	doneCh    chan struct{}
 	closeOnce sync.Once
 }
 
@@ -37,7 +37,7 @@ func New(size int) *Conveyer {
 		mu:        sync.RWMutex{},
 		channels:  make(map[string]chan string),
 		workers:   make([]handlerFunc, 0),
-		stopped:   false,
+		doneCh:    make(chan struct{}),
 		closeOnce: sync.Once{},
 	}
 }
@@ -55,10 +55,11 @@ func (c *Conveyer) getOrCreateChan(name string) chan string {
 
 func (c *Conveyer) closeAllChannels() {
 	c.closeOnce.Do(func() {
+		close(c.doneCh)
+
 		c.mu.Lock()
 		defer c.mu.Unlock()
 
-		c.stopped = true
 		for _, ch := range c.channels {
 			close(ch)
 		}
