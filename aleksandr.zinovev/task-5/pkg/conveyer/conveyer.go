@@ -42,17 +42,6 @@ func New(size int) *Conveyer {
 	}
 }
 
-func (c *Conveyer) getOrCreateChan(name string) chan string {
-	if channel, exists := c.channels[name]; exists {
-		return channel
-	}
-
-	channel := make(chan string, c.size)
-	c.channels[name] = channel
-
-	return channel
-}
-
 func (c *Conveyer) closeAllChannels() {
 	c.closeOnce.Do(func() {
 		close(c.doneCh)
