@@ -26,12 +26,15 @@ func PrefixDecoratorFunc(
 			if !ok {
 				return nil
 			}
+
 			if strings.Contains(data, noDecoratorSubstr) {
 				return ErrCantBeDecorated
 			}
+
 			if !strings.HasPrefix(data, decoratorPrefix) {
 				data = decoratorPrefix + data
 			}
+
 			select {
 			case <-ctx.Done():
 				return nil

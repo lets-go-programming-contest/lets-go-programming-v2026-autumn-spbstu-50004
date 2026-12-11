@@ -13,23 +13,27 @@ func MultiplexerFunc(
 	inputs []chan string,
 	output chan string,
 ) error {
-	var wg sync.WaitGroup
+	var waitGroup sync.WaitGroup
 
 	for _, inCh := range inputs {
-		wg.Add(1)
-		go func(ch <-chan string) {
-			defer wg.Done()
+		waitGroup.Add(1)
+
+		go func(channel chan string) {
+			defer waitGroup.Done()
+
 			for {
 				select {
 				case <-ctx.Done():
 					return
-				case data, ok := <-ch:
+				case data, ok := <-channel:
 					if !ok {
 						return
 					}
+
 					if strings.Contains(data, noMultiplexSubstr) {
 						continue
 					}
+
 					select {
 					case <-ctx.Done():
 						return
@@ -40,7 +44,7 @@ func MultiplexerFunc(
 		}(inCh)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
 
 	return nil
 }

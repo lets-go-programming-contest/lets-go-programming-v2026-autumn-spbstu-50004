@@ -19,6 +19,7 @@ func SeparatorFunc(
 	}
 
 	idx := startRoundRobin
+
 	for {
 		select {
 		case <-ctx.Done():
