@@ -3,6 +3,15 @@ package conveyer
 import "fmt"
 
 func (c *Conveyer) Send(input string, data string) error {
+	c.sendMu.RLock()
+	defer c.sendMu.RUnlock()
+
+	select {
+	case <-c.done:
+		return ErrConveyerClosed
+	default:
+	}
+
 	c.mu.RLock()
 	channel, exists := c.channels[input]
 	c.mu.RUnlock()
@@ -11,9 +20,12 @@ func (c *Conveyer) Send(input string, data string) error {
 		return fmt.Errorf("%w: %s", ErrChanNotFound, input)
 	}
 
-	channel <- data
-
-	return nil
+	select {
+	case <-c.done:
+		return ErrConveyerClosed
+	case channel <- data:
+		return nil
+	}
 }
 
 func (c *Conveyer) Recv(output string) (string, error) {
