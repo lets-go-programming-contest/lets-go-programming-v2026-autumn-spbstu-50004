@@ -15,14 +15,16 @@ func MultiplexerFunc(
 
 	for _, inputChan := range inputs {
 		waitGroup.Add(1)
+
 		go func(inputChan chan string) {
 			defer waitGroup.Done()
+
 			for {
 				select {
 				case <-ctx.Done():
 					return
-				case value, ok := <-inputChan:
-					if !ok {
+				case value, exists := <-inputChan:
+					if !exists {
 						return
 					}
 

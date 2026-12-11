@@ -19,8 +19,8 @@ func SeparatorFunc(
 		select {
 		case <-ctx.Done():
 			return nil
-		case value, ok := <-input:
-			if !ok {
+		case value, exists := <-input:
+			if !exists {
 				return nil
 			}
 
@@ -29,6 +29,7 @@ func SeparatorFunc(
 				return nil
 			case outputs[index%len(outputs)] <- value:
 			}
+
 			index++
 		}
 	}

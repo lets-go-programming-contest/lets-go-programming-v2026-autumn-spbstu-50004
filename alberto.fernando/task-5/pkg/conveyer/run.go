@@ -22,11 +22,14 @@ func (c *Conveyer) Run(ctx context.Context) error {
 
 	for _, handlerFunc := range handlers {
 		waitGroup.Add(1)
+
 		go func(handlerFunc handler) {
 			defer waitGroup.Done()
+
 			if err := handlerFunc(ctx); err != nil {
 				errOnce.Do(func() {
 					firstErr = err
+
 					cancel()
 				})
 			}

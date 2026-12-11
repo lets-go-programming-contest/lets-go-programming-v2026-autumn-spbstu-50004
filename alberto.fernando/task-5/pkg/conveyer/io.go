@@ -1,8 +1,8 @@
 package conveyer
 
 func (c *Conveyer) Send(input string, data string) error {
-	channel, ok := c.get(input)
-	if !ok {
+	channel, exists := c.get(input)
+	if !exists {
 		return errChanNotFound
 	}
 
@@ -24,13 +24,13 @@ func (c *Conveyer) Send(input string, data string) error {
 }
 
 func (c *Conveyer) Recv(output string) (string, error) {
-	channel, ok := c.get(output)
-	if !ok {
+	channel, exists := c.get(output)
+	if !exists {
 		return "", errChanNotFound
 	}
 
-	value, ok := <-channel
-	if !ok {
+	value, exists := <-channel
+	if !exists {
 		return undefined, nil
 	}
 
