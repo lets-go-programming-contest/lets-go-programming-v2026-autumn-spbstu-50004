@@ -47,6 +47,7 @@ func TestGetNames(t *testing.T) {
 		defer mockDB.Close()
 
 		service := db.New(mockDB)
+
 		mock.ExpectQuery(query).WillReturnError(errQuery)
 
 		names, err := service.GetNames()
@@ -129,6 +130,7 @@ func TestGetUniqueNames(t *testing.T) {
 		defer mockDB.Close()
 
 		service := db.New(mockDB)
+
 		mock.ExpectQuery(query).WillReturnError(errQuery)
 
 		names, err := service.GetUniqueNames()
