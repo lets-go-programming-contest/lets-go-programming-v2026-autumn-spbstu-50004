@@ -4,6 +4,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/maxchadin/task-6/internal/db"
 	"github.com/stretchr/testify/require"
 )
