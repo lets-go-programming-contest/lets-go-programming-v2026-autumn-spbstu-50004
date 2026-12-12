@@ -17,14 +17,16 @@ var (
 func TestGetNames(t *testing.T) {
 	t.Parallel()
 
-	mockDB, mock, err := sqlmock.New()
-	require.NoError(t, err)
-	defer mockDB.Close()
-
-	service := db.New(mockDB)
 	query := "SELECT name FROM users"
 
 	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		rows := sqlmock.NewRows([]string{"name"}).
 			AddRow("Alice").
 			AddRow("Bob")
@@ -38,6 +40,13 @@ func TestGetNames(t *testing.T) {
 	})
 
 	t.Run("query error", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		mock.ExpectQuery(query).WillReturnError(errQuery)
 
 		names, err := service.GetNames()
@@ -47,6 +56,13 @@ func TestGetNames(t *testing.T) {
 	})
 
 	t.Run("scan error", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		rows := sqlmock.NewRows([]string{"name"}).
 			AddRow(nil)
 
@@ -60,6 +76,13 @@ func TestGetNames(t *testing.T) {
 	})
 
 	t.Run("rows error", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		rows := sqlmock.NewRows([]string{"name"}).
 			AddRow("Alice").
 			RowError(0, errRow)
@@ -76,14 +99,16 @@ func TestGetNames(t *testing.T) {
 func TestGetUniqueNames(t *testing.T) {
 	t.Parallel()
 
-	mockDB, mock, err := sqlmock.New()
-	require.NoError(t, err)
-	defer mockDB.Close()
-
-	service := db.New(mockDB)
 	query := "SELECT DISTINCT name FROM users"
 
 	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		rows := sqlmock.NewRows([]string{"name"}).
 			AddRow("Alice").
 			AddRow("Charlie")
@@ -97,6 +122,13 @@ func TestGetUniqueNames(t *testing.T) {
 	})
 
 	t.Run("query error", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		mock.ExpectQuery(query).WillReturnError(errQuery)
 
 		names, err := service.GetUniqueNames()
@@ -106,6 +138,13 @@ func TestGetUniqueNames(t *testing.T) {
 	})
 
 	t.Run("scan error", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		rows := sqlmock.NewRows([]string{"name"}).
 			AddRow(nil)
 
@@ -119,6 +158,13 @@ func TestGetUniqueNames(t *testing.T) {
 	})
 
 	t.Run("rows error", func(t *testing.T) {
+		t.Parallel()
+
+		mockDB, mock, err := sqlmock.New()
+		require.NoError(t, err)
+		defer mockDB.Close()
+
+		service := db.New(mockDB)
 		rows := sqlmock.NewRows([]string{"name"}).
 			AddRow("Alice").
 			RowError(0, errRow)

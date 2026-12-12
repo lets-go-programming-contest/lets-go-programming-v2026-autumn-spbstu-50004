@@ -1,10 +1,11 @@
-package wifi
+package wifi_test
 
 import (
 	"errors"
 	"net"
 	"testing"
 
+	"github.com/maxchadin/task-6/internal/wifi"
 	mdwifi "github.com/mdlayher/wifi"
 	"github.com/stretchr/testify/require"
 )
@@ -21,8 +22,10 @@ func TestGetAddresses(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
 		mockHandle := NewMockWiFiHandle(t)
-		service := New(mockHandle)
+		service := wifi.New(mockHandle)
 
 		interfaces := []*mdwifi.Interface{
 			{
@@ -45,8 +48,10 @@ func TestGetAddresses(t *testing.T) {
 	})
 
 	t.Run("interfaces error", func(t *testing.T) {
+		t.Parallel()
+
 		mockHandle := NewMockWiFiHandle(t)
-		service := New(mockHandle)
+		service := wifi.New(mockHandle)
 
 		mockHandle.On("Interfaces").Return(nil, errWifiInterfaces).Once()
 
@@ -60,8 +65,10 @@ func TestGetNames(t *testing.T) {
 	t.Parallel()
 
 	t.Run("success", func(t *testing.T) {
+		t.Parallel()
+
 		mockHandle := NewMockWiFiHandle(t)
-		service := New(mockHandle)
+		service := wifi.New(mockHandle)
 
 		interfaces := []*mdwifi.Interface{
 			{
@@ -82,8 +89,10 @@ func TestGetNames(t *testing.T) {
 	})
 
 	t.Run("interfaces error", func(t *testing.T) {
+		t.Parallel()
+
 		mockHandle := NewMockWiFiHandle(t)
-		service := New(mockHandle)
+		service := wifi.New(mockHandle)
 
 		mockHandle.On("Interfaces").Return(nil, errWifiInterfaces).Once()
 
