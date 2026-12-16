@@ -28,6 +28,12 @@ type testCase struct {
 	wantMessage string
 }
 
+type mockResult struct {
+	conn    *sql.DB
+	mock    sqlmock.Sqlmock
+	cleanup func()
+}
+
 func cases() []testCase {
 	return []testCase{
 		{name: "several rows", values: []any{"Alberto", "Maria"}, want: []string{"Alberto", "Maria"}},
@@ -42,7 +48,7 @@ func cases() []testCase {
 	}
 }
 
-func newMock(t *testing.T, tc testCase, query string) (*sql.DB, sqlmock.Sqlmock, func()) {
+func newMock(t *testing.T, tc testCase, query string) mockResult {
 	t.Helper()
 
 	conn, mock, err := sqlmock.New()
@@ -66,7 +72,11 @@ func newMock(t *testing.T, tc testCase, query string) (*sql.DB, sqlmock.Sqlmock,
 		expected.WillReturnRows(rows)
 	}
 
-	return conn, mock, func() { _ = conn.Close() }
+	return mockResult{
+		conn:    conn,
+		mock:    mock,
+		cleanup: func() { _ = conn.Close() },
+	}
 }
 
 func checkError(t *testing.T, tc testCase, err error) {
@@ -92,10 +102,10 @@ func run(t *testing.T, query string, method func(db.DBService) ([]string, error)
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			conn, mock, cleanup := newMock(t, tc, query)
-			defer cleanup()
+			result := newMock(t, tc, query)
+			defer result.cleanup()
 
-			got, err := method(db.New(conn))
+			got, err := method(db.New(result.conn))
 
 			checkError(t, tc, err)
 
@@ -103,7 +113,7 @@ func run(t *testing.T, query string, method func(db.DBService) ([]string, error)
 				t.Fatalf("result = %#v, want %#v", got, tc.want)
 			}
 
-			if err := mock.ExpectationsWereMet(); err != nil {
+			if err := result.mock.ExpectationsWereMet(); err != nil {
 				t.Fatal(err)
 			}
 		})
