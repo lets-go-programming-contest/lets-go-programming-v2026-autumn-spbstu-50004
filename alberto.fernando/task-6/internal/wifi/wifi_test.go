@@ -8,7 +8,7 @@ import (
 
 	"github.com/mdlayher/wifi"
 
-	service "task-6/internal/wifi"
+	service "github.com/AlbertoFernando10/lets-go-programming-v2026-autumn-spbstu-50004/alberto.fernando/task-6/internal/wifi"
 )
 
 var errDriver = errors.New("driver not responding")

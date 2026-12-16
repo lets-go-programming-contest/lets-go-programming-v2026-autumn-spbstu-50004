@@ -1,6 +1,6 @@
-module task-6
+module github.com/AlbertoFernando10/lets-go-programming-v2026-autumn-spbstu-50004/alberto.fernando/task-6
 
-go 1.22.0
+go 1.22
 
 require (
 	github.com/DATA-DOG/go-sqlmock v1.5.2
