@@ -4,9 +4,9 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/AlbertoFernando10/lets-go-programming-v2026-autumn-spbstu-50004/alberto.fernando/task-6/internal/db"
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/stretchr/testify/require"
-	"github.com/AlbertoFernando10/lets-go-programming-v2026-autumn-spbstu-50004/alberto.fernando/task-6/internal/db"
 )
 
 var (
