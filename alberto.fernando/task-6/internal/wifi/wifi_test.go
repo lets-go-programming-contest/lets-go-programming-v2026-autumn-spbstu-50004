@@ -13,11 +13,6 @@ import (
 
 var errDriver = errors.New("driver not responding")
 
-var (
-	macOne = net.HardwareAddr{0xde, 0xad, 0xbe, 0xef, 0x00, 0x01}
-	macTwo = net.HardwareAddr{0xde, 0xad, 0xbe, 0xef, 0x00, 0x02}
-)
-
 func check[T any](t *testing.T, mock *handleMock, got T, err error, want T) {
 	t.Helper()
 
@@ -36,6 +31,9 @@ func check[T any](t *testing.T, mock *handleMock, got T, err error, want T) {
 
 func TestGetAddresses(t *testing.T) {
 	t.Parallel()
+
+	macOne := net.HardwareAddr{0xde, 0xad, 0xbe, 0xef, 0x00, 0x01}
+	macTwo := net.HardwareAddr{0xde, 0xad, 0xbe, 0xef, 0x00, 0x02}
 
 	tests := []struct {
 		name       string
