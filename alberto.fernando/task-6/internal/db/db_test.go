@@ -1,6 +1,7 @@
 package db_test
 
 import (
+	"database/sql"
 	"errors"
 	"reflect"
 	"regexp"
@@ -41,6 +42,49 @@ func cases() []testCase {
 	}
 }
 
+func newMock(t *testing.T, tc testCase, query string) (*sql.DB, sqlmock.Sqlmock, func()) {
+	t.Helper()
+
+	conn, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatalf("creating sqlmock: %v", err)
+	}
+
+	expected := mock.ExpectQuery("^" + regexp.QuoteMeta(query) + "$")
+	if tc.queryErr != nil {
+		expected.WillReturnError(tc.queryErr)
+	} else {
+		rows := sqlmock.NewRows([]string{"name"})
+		for _, value := range tc.values {
+			rows.AddRow(value)
+		}
+
+		if tc.rowErr != nil {
+			rows.RowError(0, tc.rowErr)
+		}
+
+		expected.WillReturnRows(rows)
+	}
+
+	return conn, mock, func() { _ = conn.Close() }
+}
+
+func checkError(t *testing.T, tc testCase, err error) {
+	t.Helper()
+
+	if tc.wantMessage != "" {
+		if err == nil || !strings.Contains(err.Error(), tc.wantMessage) {
+			t.Fatalf("error = %v, want it to contain %q", err, tc.wantMessage)
+		}
+	} else if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if tc.wantErr != nil && !errors.Is(err, tc.wantErr) {
+		t.Fatalf("error = %v, want it to wrap %v", err, tc.wantErr)
+	}
+}
+
 func run(t *testing.T, query string, method func(db.DBService) ([]string, error)) {
 	t.Helper()
 
@@ -48,42 +92,12 @@ func run(t *testing.T, query string, method func(db.DBService) ([]string, error)
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 
-			conn, mock, err := sqlmock.New()
-			if err != nil {
-				t.Fatalf("creating sqlmock: %v", err)
-			}
-
-			defer func() { _ = conn.Close() }()
-
-			expected := mock.ExpectQuery("^" + regexp.QuoteMeta(query) + "$")
-			if tc.queryErr != nil {
-				expected.WillReturnError(tc.queryErr)
-			} else {
-				rows := sqlmock.NewRows([]string{"name"})
-				for _, value := range tc.values {
-					rows.AddRow(value)
-				}
-
-				if tc.rowErr != nil {
-					rows.RowError(0, tc.rowErr)
-				}
-
-				expected.WillReturnRows(rows)
-			}
+			conn, mock, cleanup := newMock(t, tc, query)
+			defer cleanup()
 
 			got, err := method(db.New(conn))
 
-			if tc.wantMessage != "" {
-				if err == nil || !strings.Contains(err.Error(), tc.wantMessage) {
-					t.Fatalf("error = %v, want it to contain %q", err, tc.wantMessage)
-				}
-			} else if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-
-			if tc.wantErr != nil && !errors.Is(err, tc.wantErr) {
-				t.Fatalf("error = %v, want it to wrap %v", err, tc.wantErr)
-			}
+			checkError(t, tc, err)
 
 			if !reflect.DeepEqual(got, tc.want) {
 				t.Fatalf("result = %#v, want %#v", got, tc.want)
