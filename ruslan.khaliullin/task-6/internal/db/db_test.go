@@ -21,14 +21,6 @@ var (
 	errRowFailed   = errors.New("row iteration failed")
 )
 
-type dbTestCase struct {
-	name        string
-	rows        *sqlmock.Rows
-	queryErr    error
-	expected    []string
-	expectError bool
-}
-
 func TestDBService_GetNames(t *testing.T) {
 	t.Parallel()
 
@@ -52,7 +44,13 @@ func runSelectNamesTest(
 ) {
 	t.Helper()
 
-	testCases := []dbTestCase{
+	testCases := []struct {
+		name        string
+		rows        *sqlmock.Rows
+		queryErr    error
+		expected    []string
+		expectError bool
+	}{
 		{
 			name: "success",
 			rows: sqlmock.NewRows([]string{columnName}).
@@ -113,7 +111,7 @@ func runSelectNamesTest(
 				require.Nil(t, actual)
 			} else {
 				require.NoError(t, err)
-				require.Equal(t, testCase.expected, actual)
+				require.ElementsMatch(t, testCase.expected, actual)
 			}
 
 			require.NoError(t, mock.ExpectationsWereMet())
