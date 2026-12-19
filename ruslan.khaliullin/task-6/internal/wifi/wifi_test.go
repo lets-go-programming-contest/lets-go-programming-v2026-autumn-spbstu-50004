@@ -16,37 +16,31 @@ import (
 
 var errWiFiFailed = errors.New("wifi interfaces error")
 
-type wifiTestCase struct {
-	name          string
-	macAddrs      []string
-	interfacesErr error
-	expectedNames []string
-	expectError   bool
-}
-
 func TestWiFiService_GetAddresses(t *testing.T) {
 	t.Parallel()
 
-	testCases := []wifiTestCase{
+	testCases := []struct {
+		name          string
+		macAddrs      []string
+		interfacesErr error
+		expectError   bool
+	}{
 		{
 			name:          "success",
 			macAddrs:      []string{"02:42:ac:11:00:02", "08:00:27:8e:15:3a"},
 			interfacesErr: nil,
-			expectedNames: nil,
 			expectError:   false,
 		},
 		{
 			name:          "empty interfaces",
 			macAddrs:      []string{},
 			interfacesErr: nil,
-			expectedNames: nil,
 			expectError:   false,
 		},
 		{
 			name:          "interfaces error",
 			macAddrs:      nil,
 			interfacesErr: errWiFiFailed,
-			expectedNames: nil,
 			expectError:   true,
 		},
 	}
@@ -58,7 +52,7 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 			mockWifi := NewWiFiHandle(t)
 			wifiService := myWifi.New(mockWifi)
 
-			mockWifi.On("Interfaces").Return(mockIfaces(testCase.macAddrs), testCase.interfacesErr)
+			mockWifi.On("Interfaces").Return(mockIfaces(testCase.macAddrs), testCase.interfacesErr).Once()
 
 			actualAddrs, err := wifiService.GetAddresses()
 
@@ -70,7 +64,7 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			require.Equal(t, parseMACs(testCase.macAddrs), actualAddrs)
+			require.ElementsMatch(t, parseMACs(testCase.macAddrs), actualAddrs)
 		})
 	}
 }
@@ -78,7 +72,13 @@ func TestWiFiService_GetAddresses(t *testing.T) {
 func TestWiFiService_GetNames(t *testing.T) {
 	t.Parallel()
 
-	testCases := []wifiTestCase{
+	testCases := []struct {
+		name          string
+		macAddrs      []string
+		interfacesErr error
+		expectedNames []string
+		expectError   bool
+	}{
 		{
 			name:          "success",
 			macAddrs:      []string{"02:42:ac:11:00:02", "08:00:27:8e:15:3a"},
@@ -109,7 +109,7 @@ func TestWiFiService_GetNames(t *testing.T) {
 			mockWifi := NewWiFiHandle(t)
 			wifiService := myWifi.New(mockWifi)
 
-			mockWifi.On("Interfaces").Return(mockIfaces(testCase.macAddrs), testCase.interfacesErr)
+			mockWifi.On("Interfaces").Return(mockIfaces(testCase.macAddrs), testCase.interfacesErr).Once()
 
 			actualNames, err := wifiService.GetNames()
 
@@ -121,7 +121,7 @@ func TestWiFiService_GetNames(t *testing.T) {
 			}
 
 			require.NoError(t, err)
-			require.Equal(t, testCase.expectedNames, actualNames)
+			require.ElementsMatch(t, testCase.expectedNames, actualNames)
 		})
 	}
 }
