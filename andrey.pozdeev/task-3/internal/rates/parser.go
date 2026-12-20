@@ -13,21 +13,60 @@ import (
 	"golang.org/x/net/html/charset"
 )
 
+type numCode int
+
+func (n *numCode) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	var raw string
+	if err := d.DecodeElement(&raw, &start); err != nil {
+		return fmt.Errorf("decode num_code: %w", err)
+	}
+
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		*n = 0
+
+		return nil
+	}
+
+	val, err := strconv.Atoi(raw)
+	if err != nil {
+		return fmt.Errorf("invalid num_code %q: %w", raw, err)
+	}
+
+	*n = numCode(val)
+
+	return nil
+}
+
+type rateValue float64
+
+func (v *rateValue) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	var raw string
+	if err := d.DecodeElement(&raw, &start); err != nil {
+		return fmt.Errorf("decode value: %w", err)
+	}
+
+	normalized := strings.ReplaceAll(strings.TrimSpace(raw), ",", ".")
+
+	val, err := strconv.ParseFloat(normalized, 64)
+	if err != nil {
+		return fmt.Errorf("invalid currency value %q: %w", raw, err)
+	}
+
+	*v = rateValue(val)
+
+	return nil
+}
+
 type Rate struct {
-	NumCode  int     `json:"num_code"`
-	CharCode string  `json:"char_code"`
-	Value    float64 `json:"value"`
+	NumCode  numCode   `json:"num_code"  xml:"NumCode"`
+	CharCode string    `json:"char_code" xml:"CharCode"`
+	Value    rateValue `json:"value"     xml:"Value"`
 }
 
 type xmlValCurs struct {
-	XMLName xml.Name    `xml:"ValCurs"`
-	Items   []xmlValute `xml:"Valute"`
-}
-
-type xmlValute struct {
-	NumCode  string `xml:"NumCode"`
-	CharCode string `xml:"CharCode"`
-	Value    string `xml:"Value"`
+	XMLName xml.Name `xml:"ValCurs"`
+	Items   []Rate   `xml:"Valute"`
 }
 
 func FetchSortedRates(xmlPath string) ([]Rate, error) {
@@ -44,47 +83,11 @@ func FetchSortedRates(xmlPath string) ([]Rate, error) {
 		return nil, fmt.Errorf("decode xml structure: %w", err)
 	}
 
-	rates := make([]Rate, 0, len(curs.Items))
-
-	for _, item := range curs.Items {
-		rate, err := convertItem(item)
-		if err != nil {
-			return nil, err
-		}
-
-		rates = append(rates, rate)
-	}
+	rates := curs.Items
 
 	sort.Slice(rates, func(i, j int) bool {
 		return rates[i].Value > rates[j].Value
 	})
 
 	return rates, nil
-}
-
-func convertItem(item xmlValute) (Rate, error) {
-	numStr := strings.TrimSpace(item.NumCode)
-	numCode := 0
-
-	if numStr != "" {
-		parsedNum, err := strconv.Atoi(numStr)
-		if err != nil {
-			return Rate{}, fmt.Errorf("invalid num_code %q: %w", numStr, err)
-		}
-
-		numCode = parsedNum
-	}
-
-	valStr := strings.ReplaceAll(strings.TrimSpace(item.Value), ",", ".")
-
-	val, err := strconv.ParseFloat(valStr, 64)
-	if err != nil {
-		return Rate{}, fmt.Errorf("invalid currency value %q: %w", item.Value, err)
-	}
-
-	return Rate{
-		NumCode:  numCode,
-		CharCode: strings.TrimSpace(item.CharCode),
-		Value:    val,
-	}, nil
 }
