@@ -3,7 +3,7 @@ package conveyer
 import "context"
 
 func (c *Conveyer) RegisterDecorator(
-	fn func(
+	handlerFn func(
 		ctx context.Context,
 		input chan string,
 		output chan string,
@@ -18,12 +18,12 @@ func (c *Conveyer) RegisterDecorator(
 	dstCh := c.ensureChan(output)
 
 	c.jobs = append(c.jobs, func(ctx context.Context) error {
-		return fn(ctx, srcCh, dstCh)
+		return handlerFn(ctx, srcCh, dstCh)
 	})
 }
 
 func (c *Conveyer) RegisterMultiplexer(
-	fn func(
+	handlerFn func(
 		ctx context.Context,
 		inputs []chan string,
 		output chan string,
@@ -42,12 +42,12 @@ func (c *Conveyer) RegisterMultiplexer(
 	dstCh := c.ensureChan(output)
 
 	c.jobs = append(c.jobs, func(ctx context.Context) error {
-		return fn(ctx, srcChans, dstCh)
+		return handlerFn(ctx, srcChans, dstCh)
 	})
 }
 
 func (c *Conveyer) RegisterSeparator(
-	fn func(
+	handlerFn func(
 		ctx context.Context,
 		input chan string,
 		outputs []chan string,
@@ -66,6 +66,6 @@ func (c *Conveyer) RegisterSeparator(
 	}
 
 	c.jobs = append(c.jobs, func(ctx context.Context) error {
-		return fn(ctx, srcCh, dstChans)
+		return handlerFn(ctx, srcCh, dstChans)
 	})
 }

@@ -43,22 +43,22 @@ func New(size int) *Conveyer {
 }
 
 func (c *Conveyer) ensureChan(id string) chan string {
-	ch, ok := c.chans[id]
+	channel, ok := c.chans[id]
 	if !ok {
-		ch = make(chan string, c.bufSize)
-		c.chans[id] = ch
+		channel = make(chan string, c.bufSize)
+		c.chans[id] = channel
 	}
 
-	return ch
+	return channel
 }
 
 func (c *Conveyer) lookupChan(id string) (chan string, bool) {
 	c.rwMu.RLock()
 	defer c.rwMu.RUnlock()
 
-	ch, ok := c.chans[id]
+	channel, ok := c.chans[id]
 
-	return ch, ok
+	return channel, ok
 }
 
 func (c *Conveyer) shutdownChannels() {
@@ -68,8 +68,8 @@ func (c *Conveyer) shutdownChannels() {
 
 		c.isClosed = true
 
-		for _, ch := range c.chans {
-			close(ch)
+		for _, channel := range c.chans {
+			close(channel)
 		}
 	})
 }
@@ -83,25 +83,25 @@ func (c *Conveyer) Send(input string, data string) error {
 		return ErrClosed
 	}
 
-	ch, ok := c.chans[input]
+	channel, ok := c.chans[input]
 	c.rwMu.RUnlock()
 
 	if !ok {
 		return ErrChanNotFound
 	}
 
-	ch <- data
+	channel <- data
 
 	return nil
 }
 
 func (c *Conveyer) Recv(output string) (string, error) {
-	ch, ok := c.lookupChan(output)
+	channel, ok := c.lookupChan(output)
 	if !ok {
 		return "", ErrChanNotFound
 	}
 
-	msg, open := <-ch
+	msg, open := <-channel
 	if !open {
 		return closedValue, nil
 	}

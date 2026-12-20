@@ -18,16 +18,16 @@ func (c *Conveyer) Run(ctx context.Context) error {
 	c.rwMu.RUnlock()
 
 	var (
-		wg       sync.WaitGroup
-		onceErr  sync.Once
-		firstErr error
+		waitGroup sync.WaitGroup
+		onceErr   sync.Once
+		firstErr  error
 	)
 
 	for _, job := range jobs {
-		wg.Add(1)
+		waitGroup.Add(1)
 
 		go func(fn runnerFn) {
-			defer wg.Done()
+			defer waitGroup.Done()
 
 			if err := fn(runCtx); err != nil {
 				onceErr.Do(func() {
@@ -39,7 +39,7 @@ func (c *Conveyer) Run(ctx context.Context) error {
 		}(job)
 	}
 
-	wg.Wait()
+	waitGroup.Wait()
 
 	return firstErr
 }
