@@ -70,8 +70,7 @@ func TestGetNames(t *testing.T) {
 		mock.ExpectQuery(query).WillReturnRows(rows)
 
 		names, err := service.GetNames()
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "rows scanning")
+		require.ErrorContains(t, err, "rows scanning")
 		require.Nil(t, names)
 		require.NoError(t, mock.ExpectationsWereMet())
 	})
@@ -153,8 +152,7 @@ func TestGetUniqueNames(t *testing.T) {
 		mock.ExpectQuery(query).WillReturnRows(rows)
 
 		names, err := service.GetUniqueNames()
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "rows scanning")
+		require.ErrorContains(t, err, "rows scanning")
 		require.Nil(t, names)
 		require.NoError(t, mock.ExpectationsWereMet())
 	})

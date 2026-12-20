@@ -21,83 +21,117 @@ func TestGetAddresses(t *testing.T) {
 	macSecond, err := net.ParseMAC("aa:bb:cc:dd:ee:ff")
 	require.NoError(t, err)
 
-	t.Run("success", func(t *testing.T) {
-		t.Parallel()
-
-		mockHandle := NewMockWiFiHandle(t)
-		service := wifi.New(mockHandle)
-
-		interfaces := []*mdwifi.Interface{
-			{
-				Index:        1,
-				Name:         "wlan0",
-				HardwareAddr: macFirst,
+	testCases := []struct {
+		name          string
+		interfaces    []*mdwifi.Interface
+		mockErr       error
+		expectedAddrs []net.HardwareAddr
+		expectedErr   error
+	}{
+		{
+			name: "success",
+			interfaces: []*mdwifi.Interface{
+				{
+					Index:        1,
+					Name:         "wlan0",
+					HardwareAddr: macFirst,
+				},
+				{
+					Index:        2,
+					Name:         "wlan1",
+					HardwareAddr: macSecond,
+				},
 			},
-			{
-				Index:        2,
-				Name:         "wlan1",
-				HardwareAddr: macSecond,
-			},
-		}
+			mockErr:       nil,
+			expectedAddrs: []net.HardwareAddr{macFirst, macSecond},
+			expectedErr:   nil,
+		},
+		{
+			name:          "interfaces error",
+			interfaces:    nil,
+			mockErr:       errWifiInterfaces,
+			expectedAddrs: nil,
+			expectedErr:   errWifiInterfaces,
+		},
+	}
 
-		mockHandle.On("Interfaces").Return(interfaces, nil).Once()
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
 
-		addrs, err := service.GetAddresses()
-		require.NoError(t, err)
-		require.Equal(t, []net.HardwareAddr{macFirst, macSecond}, addrs)
-	})
+			mockHandle := NewMockWiFiHandle(t)
+			service := wifi.New(mockHandle)
 
-	t.Run("interfaces error", func(t *testing.T) {
-		t.Parallel()
+			mockHandle.On("Interfaces").Return(testCase.interfaces, testCase.mockErr).Once()
 
-		mockHandle := NewMockWiFiHandle(t)
-		service := wifi.New(mockHandle)
+			addrs, err := service.GetAddresses()
+			if testCase.expectedErr != nil {
+				require.ErrorIs(t, err, testCase.expectedErr)
+				require.Nil(t, addrs)
 
-		mockHandle.On("Interfaces").Return(nil, errWifiInterfaces).Once()
+				return
+			}
 
-		addrs, err := service.GetAddresses()
-		require.ErrorIs(t, err, errWifiInterfaces)
-		require.Nil(t, addrs)
-	})
+			require.NoError(t, err)
+			require.Equal(t, testCase.expectedAddrs, addrs)
+		})
+	}
 }
 
 func TestGetNames(t *testing.T) {
 	t.Parallel()
 
-	t.Run("success", func(t *testing.T) {
-		t.Parallel()
-
-		mockHandle := NewMockWiFiHandle(t)
-		service := wifi.New(mockHandle)
-
-		interfaces := []*mdwifi.Interface{
-			{
-				Index: 1,
-				Name:  "wlan0",
+	testCases := []struct {
+		name          string
+		interfaces    []*mdwifi.Interface
+		mockErr       error
+		expectedNames []string
+		expectedErr   error
+	}{
+		{
+			name: "success",
+			interfaces: []*mdwifi.Interface{
+				{
+					Index: 1,
+					Name:  "wlan0",
+				},
+				{
+					Index: 2,
+					Name:  "wlan1",
+				},
 			},
-			{
-				Index: 2,
-				Name:  "wlan1",
-			},
-		}
+			mockErr:       nil,
+			expectedNames: []string{"wlan0", "wlan1"},
+			expectedErr:   nil,
+		},
+		{
+			name:          "interfaces error",
+			interfaces:    nil,
+			mockErr:       errWifiInterfaces,
+			expectedNames: nil,
+			expectedErr:   errWifiInterfaces,
+		},
+	}
 
-		mockHandle.On("Interfaces").Return(interfaces, nil).Once()
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
 
-		names, err := service.GetNames()
-		require.NoError(t, err)
-		require.Equal(t, []string{"wlan0", "wlan1"}, names)
-	})
+			mockHandle := NewMockWiFiHandle(t)
+			service := wifi.New(mockHandle)
 
-	t.Run("interfaces error", func(t *testing.T) {
-		t.Parallel()
+			mockHandle.On("Interfaces").Return(testCase.interfaces, testCase.mockErr).Once()
 
-		mockHandle := NewMockWiFiHandle(t)
-		service := wifi.New(mockHandle)
+			names, err := service.GetNames()
+			if testCase.expectedErr != nil {
+				require.ErrorIs(t, err, testCase.expectedErr)
+				require.Nil(t, names)
 
-		mockHandle.On("Interfaces").Return(nil, errWifiInterfaces).Once()
+				return
+			}
 
-		names, err := service.GetNames()
-		require.ErrorIs(t, err, errWifiInterfaces)
-		require.Nil(t, names)
-	})
+			require.NoError(t, err)
+			require.Equal(t, testCase.expectedNames, names)
+		})
+	}
 }
