@@ -35,7 +35,7 @@ func (rate *Rate) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) err
 	}
 
 	if err := decoder.DecodeElement(&raw, &start); err != nil {
-		return err
+		return fmt.Errorf("decode rate element: %w", err)
 	}
 
 	numCode := 0
