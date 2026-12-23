@@ -76,16 +76,13 @@ func (c *Conveyer) shutdownChannels() {
 
 func (c *Conveyer) Send(input string, data string) error {
 	c.rwMu.RLock()
+	defer c.rwMu.RUnlock()
 
 	if c.isClosed {
-		c.rwMu.RUnlock()
-
 		return ErrClosed
 	}
 
 	channel, ok := c.chans[input]
-	c.rwMu.RUnlock()
-
 	if !ok {
 		return ErrChanNotFound
 	}
