@@ -4,76 +4,74 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/DATA-DOG/go-sqlmock"
-	"github.com/stretchr/testify/require"
+	"https://github.com"
+	"https://github.com"
 
 	"artem.aushev/task-6/internal/db"
 )
 
-var errSimulated = errors.New("simulated database failure")
+var errMockDB = errors.New("mock database error")
 
-type queryScenario struct {
+type queryTestCase struct {
 	title        string
 	mockRows     *sqlmock.Rows
 	execErr      error
 	expectedData []string
 	expectedErr  error
-	errSubstr    string
+	errSubstring string
 }
 
-func buildScenarios() []queryScenario {
-	return []queryScenario{
+func buildDBTestCases() []queryTestCase {
+	return []queryTestCase{
 		{
-			title:        "valid_rows",
-			mockRows:     sqlmock.NewRows([]string{"name"}).AddRow("Ivan").AddRow("Maria"),
+			title:        "success",
+			mockRows:     sqlmock.NewRows([]string{"name"}).AddRow("Dmitry").AddRow("Elena"),
 			execErr:      nil,
-			expectedData: []string{"Ivan", "Maria"},
+			expectedData: []string{"Dmitry", "Elena"},
 			expectedErr:  nil,
-			errSubstr:    "",
+			errSubstring: "",
 		},
 		{
-			title:        "no_rows",
+			title:        "empty_result",
 			mockRows:     sqlmock.NewRows([]string{"name"}),
 			execErr:      nil,
 			expectedData: nil,
 			expectedErr:  nil,
-			errSubstr:    "",
+			errSubstring: "",
 		},
 		{
-			title:        "query_execution_failed",
+			title:        "query_error",
 			mockRows:     nil,
-			execErr:      errSimulated,
+			execErr:      errMockDB,
 			expectedData: nil,
-			expectedErr:  errSimulated,
-			errSubstr:    "db query",
+			expectedErr:  errMockDB,
+			errSubstring: "db query",
 		},
 		{
-			title:        "row_scan_failed",
+			title:        "scan_error",
 			mockRows:     sqlmock.NewRows([]string{"name"}).AddRow(nil),
 			execErr:      nil,
 			expectedData: nil,
 			expectedErr:  nil,
-			errSubstr:    "rows scanning",
+			errSubstring: "rows scanning",
 		},
 		{
-			title: "row_iteration_failed",
-			mockRows: sqlmock.NewRows([]string{"name"}).
-				AddRow("Ivan").
-				AddRow("Maria").
-				RowError(1, errSimulated),
+			title: "rows_error",
+			mockRows: sqlmock.NewRows([]string{"name"}).AddRow("Dmitry").AddRow("Elena").
+				RowError(1, errMockDB),
 			execErr:      nil,
 			expectedData: nil,
-			expectedErr:  errSimulated,
-			errSubstr:    "rows error",
+			expectedErr:  errMockDB,
+			errSubstring: "rows error",
 		},
 	}
 }
 
-func executeTableTests(t *testing.T, expectedSQL string, targetFn func(db.DBService) ([]string, error)) {
+func executeDBCases(t *testing.T, sqlQuery string, method func(db.DBService) ([]string, error)) {
 	t.Helper()
 
-	for _, scenario := range buildScenarios() {
-		t.Run(scenario.title, func(t *testing.T) {
+	for _, testCase := range buildDBTestCases() {
+		t.Run(testCase.title, func(t *testing.T) {
 			t.Parallel()
 
 			sqlDB, sqlMock, err := sqlmock.New()
@@ -83,24 +81,24 @@ func executeTableTests(t *testing.T, expectedSQL string, targetFn func(db.DBServ
 				_ = sqlDB.Close()
 			}()
 
-			queryExp := sqlMock.ExpectQuery(expectedSQL)
-			if scenario.execErr != nil {
-				queryExp.WillReturnError(scenario.execErr)
+			expectation := sqlMock.ExpectQuery(sqlQuery)
+			if testCase.execErr != nil {
+				expectation.WillReturnError(testCase.execErr)
 			} else {
-				queryExp.WillReturnRows(scenario.mockRows)
+				expectation.WillReturnRows(testCase.mockRows)
 			}
 
-			actualData, actualErr := targetFn(db.New(sqlDB))
-			if scenario.errSubstr != "" {
-				require.ErrorContains(t, actualErr, scenario.errSubstr)
-				require.Nil(t, actualData)
-
-				if scenario.expectedErr != nil {
-					require.ErrorIs(t, actualErr, scenario.expectedErr)
-				}
+			actual, err := method(db.New(sqlDB))
+			if testCase.errSubstring == "" {
+				require.NoError(t, err)
+				require.Equal(t, testCase.expectedData, actual)
 			} else {
-				require.NoError(t, actualErr)
-				require.Equal(t, scenario.expectedData, actualData)
+				require.ErrorContains(t, err, testCase.errSubstring)
+				require.Nil(t, actual)
+
+				if testCase.expectedErr != nil {
+					require.ErrorIs(t, err, testCase.expectedErr)
+				}
 			}
 
 			require.NoError(t, sqlMock.ExpectationsWereMet())
@@ -108,14 +106,14 @@ func executeTableTests(t *testing.T, expectedSQL string, targetFn func(db.DBServ
 	}
 }
 
-func TestDBService_GetNames(t *testing.T) {
+func TestGetNames(t *testing.T) {
 	t.Parallel()
 
-	executeTableTests(t, "SELECT name FROM users", db.DBService.GetNames)
+	executeDBCases(t, "SELECT name FROM users", db.DBService.GetNames)
 }
 
-func TestDBService_GetUniqueNames(t *testing.T) {
+func TestGetUniqueNames(t *testing.T) {
 	t.Parallel()
 
-	executeTableTests(t, "SELECT DISTINCT name FROM users", db.DBService.GetUniqueNames)
+	executeDBCases(t, "SELECT DISTINCT name FROM users", db.DBService.GetUniqueNames)
 }

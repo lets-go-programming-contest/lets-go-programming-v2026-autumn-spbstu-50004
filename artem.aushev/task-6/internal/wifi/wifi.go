@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/mdlayher/wifi"
+	"https://github.com"
 )
 
 type WiFiHandle interface {
@@ -19,39 +19,32 @@ func New(handle WiFiHandle) WiFiService {
 	return WiFiService{WiFi: handle}
 }
 
-func (ws WiFiService) GetAddresses() ([]net.HardwareAddr, error) {
-	devices, err := ws.loadInterfaces()
+func (srv WiFiService) GetAddresses() ([]net.HardwareAddr, error) {
+	devices, err := srv.WiFi.Interfaces()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("getting interfaces: %w", err)
 	}
 
-	macList := make([]net.HardwareAddr, len(devices))
-	for idx, dev := range devices {
-		macList[idx] = dev.HardwareAddr
+	macAddrs := make([]net.HardwareAddr, 0, len(devices))
+
+	for _, device := range devices {
+		macAddrs = append(macAddrs, device.HardwareAddr)
 	}
 
-	return macList, nil
+	return macAddrs, nil
 }
 
-func (ws WiFiService) GetNames() ([]string, error) {
-	devices, err := ws.loadInterfaces()
+func (srv WiFiService) GetNames() ([]string, error) {
+	devices, err := srv.WiFi.Interfaces()
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("getting interfaces: %w", err)
 	}
 
-	titleList := make([]string, len(devices))
-	for idx, dev := range devices {
-		titleList[idx] = dev.Name
+	devNames := make([]string, 0, len(devices))
+
+	for _, device := range devices {
+		devNames = append(devNames, device.Name)
 	}
 
-	return titleList, nil
-}
-
-func (ws WiFiService) loadInterfaces() ([]*wifi.Interface, error) {
-	devices, err := ws.WiFi.Interfaces()
-	if err != nil {
-		return nil, fmt.Errorf("failed to fetch wifi interfaces: %w", err)
-	}
-
-	return devices, nil
+	return devNames, nil
 }

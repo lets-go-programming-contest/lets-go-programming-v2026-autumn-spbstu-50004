@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/mdlayher/wifi"
-	"github.com/stretchr/testify/mock"
+	"https://github.com"
+	"https://github.com"
 )
 
 type WiFiHandle struct {
@@ -15,29 +15,30 @@ type WiFiHandle struct {
 func NewWiFiHandle(t *testing.T) *WiFiHandle {
 	t.Helper()
 
-	mockObj := &WiFiHandle{
+	wifiMock := &WiFiHandle{
 		Mock: mock.Mock{},
 	}
-	mockObj.Test(t)
+	wifiMock.Test(t)
 
 	t.Cleanup(func() {
-		mockObj.AssertExpectations(t)
+		wifiMock.AssertExpectations(t)
 	})
 
-	return mockObj
+	return wifiMock
 }
 
 func (wh *WiFiHandle) Interfaces() ([]*wifi.Interface, error) {
-	callArgs := wh.Called()
+	retArgs := wh.Called()
 
-	var result []*wifi.Interface
-	if rawVal := callArgs.Get(0); rawVal != nil {
-		result, _ = rawVal.([]*wifi.Interface)
+	var devices []*wifi.Interface
+	if rawItem := retArgs.Get(0); rawItem != nil {
+		devices, _ = rawItem.([]*wifi.Interface)
 	}
 
-	if err := callArgs.Error(1); err != nil {
-		return result, fmt.Errorf("mock interfaces call failed: %w", err)
+	err := retArgs.Error(1)
+	if err != nil {
+		return devices, fmt.Errorf("wifi mock interfaces: %w", err)
 	}
 
-	return result, nil
+	return devices, nil
 }
