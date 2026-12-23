@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"https://github.com"
-	"https://github.com"
+	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/stretchr/testify/require"
 
 	"artem.aushev/task-6/internal/db"
 )

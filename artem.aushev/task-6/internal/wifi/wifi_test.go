@@ -2,28 +2,47 @@ package wifi_test
 
 import (
 	"errors"
+	"fmt"
 	"net"
 	"testing"
 
-	"https://github.com"
-	"https://github.com"
+	"github.com/mdlayher/wifi"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
 
 	internalwifi "artem.aushev/task-6/internal/wifi"
 )
 
-var errDriver = errors.New("wifi driver error")
+var (
+	errDriverFailure    = errors.New("wifi driver error")
+	errInvalidSliceType = errors.New("unexpected interfaces type")
+)
 
-type mockHandle struct {
-	devices []*wifi.Interface
-	failErr error
+type stubWiFiHandle struct {
+	mock.Mock
 }
 
-func (mh *mockHandle) Interfaces() ([]*wifi.Interface, error) {
-	if mh.failErr != nil {
-		return nil, mh.failErr
+func (sh *stubWiFiHandle) Interfaces() ([]*wifi.Interface, error) {
+	retArgs := sh.Called()
+
+	var devices []*wifi.Interface
+
+	rawVal := retArgs.Get(0)
+	if rawVal != nil {
+		casted, isValid := rawVal.([]*wifi.Interface)
+		if !isValid {
+			return nil, fmt.Errorf("%w: %T", errInvalidSliceType, rawVal)
+		}
+
+		devices = casted
 	}
 
-	return mh.devices, nil
+	err := retArgs.Error(1)
+	if err != nil {
+		return devices, fmt.Errorf("wifi mock interfaces: %w", err)
+	}
+
+	return devices, nil
 }
 
 func parseHardwareAddr(t *testing.T, rawMAC string) net.HardwareAddr {
@@ -35,16 +54,41 @@ func parseHardwareAddr(t *testing.T, rawMAC string) net.HardwareAddr {
 	return hwAddr
 }
 
-func newTestInterface(ifaceName string, hwAddr net.HardwareAddr) *wifi.Interface {
-	return &wifi.Interface{
-		Index:        0,
-		Name:         ifaceName,
-		HardwareAddr: hwAddr,
-		PHY:          0,
-		Device:       0,
-		Type:         wifi.InterfaceTypeUnspecified,
-		Frequency:    0,
+func checkWiFiOutcome[T any](
+	t *testing.T,
+	handleMock *stubWiFiHandle,
+	actual T,
+	err error,
+	expected T,
+	expectedErr error,
+	errSubstring string,
+) {
+	t.Helper()
+
+	if expectedErr != nil || errSubstring != "" {
+		require.Error(t, err)
+
+		if errSubstring != "" {
+			require.ErrorContains(t, err, errSubstring)
+		}
+
+		if expectedErr != nil {
+			require.ErrorIs(t, err, expectedErr)
+		}
+
+		var emptyVal T
+
+		require.Equal(t, emptyVal, actual)
+
+		handleMock.AssertExpectations(t)
+
+		return
 	}
+
+	require.NoError(t, err)
+	require.Equal(t, expected, actual)
+
+	handleMock.AssertExpectations(t)
 }
 
 func TestGetAddresses(t *testing.T) {
@@ -55,38 +99,61 @@ func TestGetAddresses(t *testing.T) {
 
 	cases := []struct {
 		title        string
-		handle       internalwifi.WiFiHandle
+		prepareMock  func(handleMock *stubWiFiHandle)
 		expected     []net.HardwareAddr
+		expectedErr  error
 		errSubstring string
 	}{
 		{
 			title: "success",
-			handle: &mockHandle{
-				devices: []*wifi.Interface{
-					newTestInterface("wlan0", firstMAC),
-					newTestInterface("wlan1", secondMAC),
-				},
-				failErr: nil,
+			prepareMock: func(handleMock *stubWiFiHandle) {
+				devices := []*wifi.Interface{
+					{
+						Index:        0,
+						Name:         "wlan0",
+						HardwareAddr: firstMAC,
+						PHY:          0,
+						Device:       0,
+						Type:         wifi.InterfaceTypeUnspecified,
+						Frequency:    0,
+					},
+					{
+						Index:        0,
+						Name:         "wlan1",
+						HardwareAddr: secondMAC,
+						PHY:          0,
+						Device:       0,
+						Type:         wifi.InterfaceTypeUnspecified,
+						Frequency:    0,
+					},
+				}
+
+				handleMock.On("Interfaces").Return(devices, nil).Once()
 			},
 			expected:     []net.HardwareAddr{firstMAC, secondMAC},
+			expectedErr:  nil,
 			errSubstring: "",
 		},
 		{
 			title: "empty",
-			handle: &mockHandle{
-				devices: nil,
-				failErr: nil,
+			prepareMock: func(handleMock *stubWiFiHandle) {
+				var devices []*wifi.Interface
+
+				handleMock.On("Interfaces").Return(devices, nil).Once()
 			},
 			expected:     []net.HardwareAddr{},
+			expectedErr:  nil,
 			errSubstring: "",
 		},
 		{
 			title: "error",
-			handle: &mockHandle{
-				devices: nil,
-				failErr: errDriver,
+			prepareMock: func(handleMock *stubWiFiHandle) {
+				var devices []*wifi.Interface
+
+				handleMock.On("Interfaces").Return(devices, errDriverFailure).Once()
 			},
 			expected:     nil,
+			expectedErr:  errDriverFailure,
 			errSubstring: "getting interfaces",
 		},
 	}
@@ -95,17 +162,14 @@ func TestGetAddresses(t *testing.T) {
 		t.Run(testCase.title, func(t *testing.T) {
 			t.Parallel()
 
-			actual, err := internalwifi.New(testCase.handle).GetAddresses()
-			if testCase.errSubstring != "" {
-				require.ErrorContains(t, err, testCase.errSubstring)
-				require.ErrorIs(t, err, errDriver)
-				require.Nil(t, actual)
-
-				return
+			handleMock := &stubWiFiHandle{
+				Mock: mock.Mock{},
 			}
+			testCase.prepareMock(handleMock)
 
-			require.NoError(t, err)
-			require.Equal(t, testCase.expected, actual)
+			actual, err := internalwifi.New(handleMock).GetAddresses()
+
+			checkWiFiOutcome(t, handleMock, actual, err, testCase.expected, testCase.expectedErr, testCase.errSubstring)
 		})
 	}
 }
@@ -115,38 +179,61 @@ func TestGetNames(t *testing.T) {
 
 	cases := []struct {
 		title        string
-		handle       internalwifi.WiFiHandle
+		prepareMock  func(handleMock *stubWiFiHandle)
 		expected     []string
+		expectedErr  error
 		errSubstring string
 	}{
 		{
 			title: "success",
-			handle: &mockHandle{
-				devices: []*wifi.Interface{
-					newTestInterface("wlan0", nil),
-					newTestInterface("wlan1", nil),
-				},
-				failErr: nil,
+			prepareMock: func(handleMock *stubWiFiHandle) {
+				devices := []*wifi.Interface{
+					{
+						Index:        0,
+						Name:         "wlan0",
+						HardwareAddr: nil,
+						PHY:          0,
+						Device:       0,
+						Type:         wifi.InterfaceTypeUnspecified,
+						Frequency:    0,
+					},
+					{
+						Index:        0,
+						Name:         "wlan1",
+						HardwareAddr: nil,
+						PHY:          0,
+						Device:       0,
+						Type:         wifi.InterfaceTypeUnspecified,
+						Frequency:    0,
+					},
+				}
+
+				handleMock.On("Interfaces").Return(devices, nil).Once()
 			},
 			expected:     []string{"wlan0", "wlan1"},
+			expectedErr:  nil,
 			errSubstring: "",
 		},
 		{
 			title: "empty",
-			handle: &mockHandle{
-				devices: nil,
-				failErr: nil,
+			prepareMock: func(handleMock *stubWiFiHandle) {
+				var devices []*wifi.Interface
+
+				handleMock.On("Interfaces").Return(devices, nil).Once()
 			},
 			expected:     []string{},
+			expectedErr:  nil,
 			errSubstring: "",
 		},
 		{
 			title: "error",
-			handle: &mockHandle{
-				devices: nil,
-				failErr: errDriver,
+			prepareMock: func(handleMock *stubWiFiHandle) {
+				var devices []*wifi.Interface
+
+				handleMock.On("Interfaces").Return(devices, errDriverFailure).Once()
 			},
 			expected:     nil,
+			expectedErr:  errDriverFailure,
 			errSubstring: "getting interfaces",
 		},
 	}
@@ -155,17 +242,14 @@ func TestGetNames(t *testing.T) {
 		t.Run(testCase.title, func(t *testing.T) {
 			t.Parallel()
 
-			actual, err := internalwifi.New(testCase.handle).GetNames()
-			if testCase.errSubstring != "" {
-				require.ErrorContains(t, err, testCase.errSubstring)
-				require.ErrorIs(t, err, errDriver)
-				require.Nil(t, actual)
-
-				return
+			handleMock := &stubWiFiHandle{
+				Mock: mock.Mock{},
 			}
+			testCase.prepareMock(handleMock)
 
-			require.NoError(t, err)
-			require.Equal(t, testCase.expected, actual)
+			actual, err := internalwifi.New(handleMock).GetNames()
+
+			checkWiFiOutcome(t, handleMock, actual, err, testCase.expected, testCase.expectedErr, testCase.errSubstring)
 		})
 	}
 }

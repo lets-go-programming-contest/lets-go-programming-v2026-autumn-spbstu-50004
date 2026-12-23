@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"testing"
 
-	"https://github.com"
-	"https://github.com"
+	"github.com/mdlayher/wifi"
+	"github.com/stretchr/testify/mock"
 )
 
 type WiFiHandle struct {

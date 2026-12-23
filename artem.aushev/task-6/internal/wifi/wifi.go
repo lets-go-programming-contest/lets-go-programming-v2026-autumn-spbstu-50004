@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net"
 
-	"https://github.com"
+	"github.com/mdlayher/wifi"
 )
 
 type WiFiHandle interface {
