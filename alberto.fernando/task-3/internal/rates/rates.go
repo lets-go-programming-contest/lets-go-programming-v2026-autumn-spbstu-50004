@@ -27,15 +27,45 @@ type Rate struct {
 	Value    float64 `json:"value"`
 }
 
-type valCurs struct {
-	XMLName xml.Name `xml:"ValCurs"`
-	Valutes []valute `xml:"Valute"`
+func (rate *Rate) UnmarshalXML(decoder *xml.Decoder, start xml.StartElement) error {
+	var raw struct {
+		NumCode  string `xml:"NumCode"`
+		CharCode string `xml:"CharCode"`
+		Value    string `xml:"Value"`
+	}
+
+	if err := decoder.DecodeElement(&raw, &start); err != nil {
+		return err
+	}
+
+	numCode := 0
+
+	if numStr := strings.TrimSpace(raw.NumCode); numStr != "" {
+		parsed, err := strconv.Atoi(numStr)
+		if err != nil {
+			return fmt.Errorf("invalid NumCode %q: %w", raw.NumCode, err)
+		}
+
+		numCode = parsed
+	}
+
+	valueStr := strings.ReplaceAll(strings.TrimSpace(raw.Value), ",", ".")
+
+	value, err := strconv.ParseFloat(valueStr, 64)
+	if err != nil {
+		return fmt.Errorf("invalid Value %q: %w", raw.Value, err)
+	}
+
+	rate.NumCode = numCode
+	rate.CharCode = strings.TrimSpace(raw.CharCode)
+	rate.Value = value
+
+	return nil
 }
 
-type valute struct {
-	NumCode  string `xml:"NumCode"`
-	CharCode string `xml:"CharCode"`
-	Value    string `xml:"Value"`
+type valCurs struct {
+	XMLName xml.Name `xml:"ValCurs"`
+	Valutes []Rate   `xml:"Valute"`
 }
 
 func Load(xmlPath string) ([]Rate, error) {
@@ -44,9 +74,7 @@ func Load(xmlPath string) ([]Rate, error) {
 		return nil, fmt.Errorf("open xml file: %w", err)
 	}
 
-	defer func() {
-		_ = file.Close()
-	}()
+	defer func() { _ = file.Close() }()
 
 	decoder := xml.NewDecoder(file)
 	decoder.CharsetReader = charset.NewReaderLabel
@@ -60,48 +88,11 @@ func Load(xmlPath string) ([]Rate, error) {
 		return nil, ErrNoCurrencies
 	}
 
-	result := make([]Rate, 0, len(doc.Valutes))
-
-	for _, val := range doc.Valutes {
-		rate, err := toRate(val)
-		if err != nil {
-			return nil, err
-		}
-
-		result = append(result, rate)
-	}
-
-	sort.SliceStable(result, func(i, j int) bool {
-		return result[i].Value > result[j].Value
+	sort.SliceStable(doc.Valutes, func(i, j int) bool {
+		return doc.Valutes[i].Value > doc.Valutes[j].Value
 	})
 
-	return result, nil
-}
-
-func toRate(val valute) (Rate, error) {
-	numCode := 0
-
-	if numStr := strings.TrimSpace(val.NumCode); numStr != "" {
-		parsed, err := strconv.Atoi(numStr)
-		if err != nil {
-			return Rate{}, fmt.Errorf("invalid NumCode %q: %w", val.NumCode, err)
-		}
-
-		numCode = parsed
-	}
-
-	valueStr := strings.ReplaceAll(strings.TrimSpace(val.Value), ",", ".")
-
-	value, err := strconv.ParseFloat(valueStr, 64)
-	if err != nil {
-		return Rate{}, fmt.Errorf("invalid Value %q: %w", val.Value, err)
-	}
-
-	return Rate{
-		NumCode:  numCode,
-		CharCode: strings.TrimSpace(val.CharCode),
-		Value:    value,
-	}, nil
+	return doc.Valutes, nil
 }
 
 func Save(outputPath string, data []Rate) error {
